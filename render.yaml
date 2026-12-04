@@ -1,0 +1,80 @@
+services:
+  - type: web
+    name: fraud-api
+    runtime: docker
+    plan: 0.5c-512mb
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////var/data/fraud_detection.db
+      - key: FRONTEND_ORIGIN
+        fromService:
+          type: web
+          name: fraud-frontend
+          property: host
+      - key: PROMETHEUS_TOKEN
+        generateValue: true
+    disk:
+      name: fraud-database
+      mountPath: /var/data
+      sizeGB: 1
+
+  - type: web
+    name: fraud-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        fromService:
+          type: web
+          name: fraud-api
+          property: host
+
+  - type: pserv
+    name: fraud-prometheus
+    runtime: docker
+    plan: 0.5c-512mb
+    region: oregon
+    dockerfilePath: ./monitoring/prometheus.Dockerfile
+    dockerContext: .
+    envVars:
+      - key: PROMETHEUS_TOKEN
+        fromService:
+          type: web
+          name: fraud-api
+          envVarKey: PROMETHEUS_TOKEN
+    disk:
+      name: prometheus-data
+      mountPath: /prometheus
+      sizeGB: 5
+
+  - type: web
+    name: fraud-grafana
+    runtime: docker
+    plan: 0.5c-512mb
+    region: oregon
+    dockerfilePath: ./monitoring/grafana.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: GF_SERVER_HTTP_PORT
+        value: "10000"
+      - key: GF_SERVER_ROOT_URL
+        value: "%(protocol)s://%(domain)s/"
+      - key: GF_USERS_ALLOW_SIGN_UP
+        value: "false"
+      - key: GF_SECURITY_COOKIE_SECURE
+        value: "true"
+      - key: GF_SECURITY_ADMIN_USER
+        value: admin
+      - key: GF_SECURITY_ADMIN_PASSWORD
+        generateValue: true
+    disk:
+      name: grafana-data
+      mountPath: /var/lib/grafana
+      sizeGB: 1

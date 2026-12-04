@@ -1,0 +1,12 @@
+.git
+.venv
+venv
+__pycache__
+*.py[cod]
+*.db
+data
+ml/data
+mlruns
+notebooks
+frontend/node_modules
+frontend/dist

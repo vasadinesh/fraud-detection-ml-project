@@ -1,8 +1,13 @@
+import hmac
+import os
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from prometheus_fastapi_instrumentator import Instrumentator
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 from backend.app.database.crud import (
     create_alert_for_prediction,
@@ -23,6 +28,7 @@ from backend.app.services.monitoring_service import get_monitoring_summary
 from backend.app.services.prediction_service import predict_fraud
 from backend.app.services.report_service import get_model_performance_metrics
 from backend.app.services.transaction_service import preprocess_transaction
+
 
 def ensure_database_compatibility():
     with engine.begin() as connection:
@@ -106,11 +112,33 @@ app = FastAPI(
 # CORS configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        origin.strip().rstrip("/")
+        if origin.strip().startswith(("http://", "https://"))
+        else f"https://{origin.strip().rstrip('/')}"
+        for origin in os.getenv(
+            "FRONTEND_ORIGIN",
+            "http://localhost:5173",
+        ).split(",")
+        if origin.strip()
+    ],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def protect_metrics(request: Request, call_next):
+    if request.url.path == "/metrics":
+        token = os.getenv("PROMETHEUS_TOKEN")
+        authorization = request.headers.get("authorization", "")
+        if token and not hmac.compare_digest(authorization, f"Bearer {token}"):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Unauthorized"},
+            )
+    return await call_next(request)
 
 
 # Database session
@@ -127,6 +155,13 @@ def get_db():
 @app.get("/")
 def home():
     return {"message": "Fraud Detection API is running"}
+
+
+@app.get("/health")
+def health():
+    with engine.connect() as connection:
+        connection.execute(text("SELECT 1"))
+    return {"status": "ok"}
 
 
 def serialize_alert(alert):
@@ -271,3 +306,6 @@ def remove_alert(alert_id: int, db: Session = Depends(get_db)):
     if not deleted:
         raise HTTPException(status_code=404, detail="Alert not found")
     return {"message": "Alert deleted successfully"}
+
+
+Instrumentator().instrument(app).expose(app, include_in_schema=False)

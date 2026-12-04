@@ -9,3 +9,5 @@ joblib
 mlflow
 python-dotenv
 pydantic
+SQLAlchemy
+prometheus-fastapi-instrumentator

@@ -18,7 +18,13 @@ import {
 } from "recharts";
 import "./App.css";
 
-const API_URL = "http://localhost:8000";
+const configuredApiUrl =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+const API_URL = (
+    configuredApiUrl.startsWith("http://") || configuredApiUrl.startsWith("https://")
+        ? configuredApiUrl
+        : `https://${configuredApiUrl}`
+).replace(/\/+$/, "");
 
 const CHART_COLORS = ["#2563eb", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444"];
 
