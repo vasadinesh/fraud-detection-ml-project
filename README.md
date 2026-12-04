@@ -37,12 +37,12 @@ Then open:
 
 The GitHub Actions workflow builds both application images on pull requests. After the CI checks pass, pushes to `main` and manual runs started from `main` publish these Docker Hub images with both `latest` and commit-SHA tags:
 
-- `<dockerhub-username>/fraud-detection-ml-project-backend`
-- `<dockerhub-username>/fraud-detection-ml-project-frontend`
+- `vasadinesh/predict` (backend)
+- `vasadinesh/predict-frontend` (frontend)
 
-Add `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token with write permission) as repository Actions secrets. Create the two repositories in that Docker Hub account and choose their visibility there.
+Add `DOCKERHUB_USERNAME` (`vasadinesh`) and `DOCKERHUB_TOKEN` (a Docker Hub access token with write permission) as repository Actions secrets. Create the `predict` and `predict-frontend` repositories in that Docker Hub account and choose their visibility there. The container dependencies are pinned in `requirements-container.txt`; update that lock when dependencies change.
 
-To run the published images manually, copy `.env.example` to `.env`, set `DOCKERHUB_USERNAME`, and optionally select an `IMAGE_TAG` and `APP_PORT`. Then run:
+To run the published images manually, copy `.env.example` to `.env` and optionally select an `IMAGE_TAG` and `APP_PORT`. Then run:
 
 ```sh
 docker login

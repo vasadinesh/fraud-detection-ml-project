@@ -5,8 +5,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN python -m pip install --no-cache-dir -r requirements.txt
+COPY requirements-container.txt .
+RUN python -m pip install --no-cache-dir --only-binary :all: --upgrade pip==26.3 \
+    && python -m pip install --no-cache-dir --only-binary :all: -r requirements-container.txt
 
 COPY backend ./backend
 COPY models/tuned_random_forest.pkl ./models/tuned_random_forest.pkl
